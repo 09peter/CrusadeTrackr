@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Crusade Battle Tracker</title>
+<style>
+  :root, [data-theme="dark"] {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a25;
+    --border: #2a2a3a;
+    --border-hi: #3a3a50;
+    --text: #c8c8d8;
+    --text-dim: #8a8aa0;
+    --accent: #f96d00;
+    --accent-dim: #c45800;
+    --red: #c0392b;
+    --red-dim: #922b20;
+    --green: #27ae60;
+    --green-dim: #1e8449;
+    --blue: #4da6e0;
+    --modal-backdrop: rgba(0,0,0,0.7);
+    --row-hover: rgba(255,255,255,0.02);
+    --row-destroyed-bg: rgba(192, 57, 43, 0.08);
+    --row-destroyed-hover: rgba(192, 57, 43, 0.12);
+    --track-border: rgba(255,255,255,0.04);
+    --btn-primary-text: #ffffff;
+    --btn-primary-hover: #ff8c33;
+  }
+  [data-theme="light"] {
+    --bg: #f0f0f4;
+    --surface: #ffffff;
+    --surface2: #e8e8ee;
+    --border: #c8c8d4;
+    --border-hi: #b0b0be;
+    --text: #1a1a2e;
+    --text-dim: #5a5a72;
+    --accent: #d45a00;
+    --accent-dim: #b84e00;
+    --red: #c0392b;
+    --red-dim: #a83225;
+    --green: #1e8449;
+    --green-dim: #1a7540;
+    --blue: #1a6da8;
+    --modal-backdrop: rgba(0,0,0,0.4);
+    --row-hover: rgba(0,0,0,0.02);
+    --row-destroyed-bg: rgba(192, 57, 43, 0.06);
+    --row-destroyed-hover: rgba(192, 57, 43, 0.10);
+    --track-border: rgba(0,0,0,0.06);
+    --btn-primary-text: #ffffff;
+    --btn-primary-hover: #e86800;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.4;
+  }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header h1 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .header .force-name {
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+  .header-actions { display: flex; gap: 8px; }
+
+  /* Buttons */
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 4px;
+    font-size: 13px;
+    padding: 6px 12px;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--btn-primary-text);
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: var(--btn-primary-hover); }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger {
+    background: var(--red-dim);
+    color: #eee;
+  }
+  .btn-danger:hover { background: var(--red); }
+  .btn-small { padding: 4px 8px; font-size: 12px; }
+
+  /* Screens */
+  .screen { display: none; padding: 16px; max-width: 1100px; margin: 0 auto; }
+  .screen.active { display: block; }
+
+  /* Setup Screen */
+  .setup-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .setup-section h2 {
+    font-size: 14px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Import area */
+  .import-area {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    margin-bottom: 12px;
+  }
+  .import-area:hover, .import-area.dragover { border-color: var(--accent); }
+  .import-area p { color: var(--text-dim); font-size: 14px; }
+  .import-area .import-label { color: var(--accent); font-weight: 600; font-size: 15px; }
+  #file-input { display: none; }
+
+  /* Forms */
+  input[type="text"], input[type="number"], textarea {
+    font-family: inherit;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: 14px;
+    width: 100%;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 60px; }
+  .form-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .form-row input { flex: 1; }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Unit list (setup) */
+  .unit-list-setup { list-style: none; }
+  .unit-list-setup li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .unit-list-setup li:last-child { border-bottom: none; }
+
+  /* Agenda list (setup) */
+  .agenda-list-setup { list-style: none; }
+  .agenda-list-setup li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .agenda-list-setup li:last-child { border-bottom: none; }
+  .agenda-info { flex: 1; }
+  .agenda-info .agenda-title { font-size: 14px; font-weight: 600; }
+  .agenda-info .agenda-desc { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+  /* =========================================================
+     AGENDA BANNER (battle screen, all viewports)
+     ========================================================= */
+  .agenda-banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .agenda-banner-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--surface2);
+  }
+  .agenda-banner-header h3 {
+    font-size: 13px;
+    color: var(--blue);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .agenda-banner-header .banner-toggle {
+    color: var(--text-dim);
+    font-size: 11px;
+    transition: transform 0.2s;
+  }
+  .agenda-banner.collapsed .banner-toggle { transform: rotate(-90deg); }
+  .agenda-banner-body {
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .agenda-banner.collapsed .agenda-banner-body { display: none; }
+  .agenda-banner-item {
+    flex: 1;
+    min-width: 200px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .agenda-banner-item .ab-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--blue);
+    margin-bottom: 4px;
+  }
+  .agenda-banner-item .ab-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  /* =========================================================
+     BATTLE TABLE (desktop/tablet >= 769px)
+     ========================================================= */
+  .battle-table-wrap { display: none; }
+  .battle-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .battle-table th {
+    text-align: center;
+    padding: 10px 8px;
+    background: var(--surface2);
+    border-bottom: 2px solid var(--accent-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .battle-table th:first-child { text-align: left; padding-left: 14px; }
+  .battle-table th.col-agenda { color: var(--blue); }
+  .battle-table td {
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    vertical-align: middle;
+  }
+  .battle-table td:first-child {
+    text-align: left;
+    padding-left: 14px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .battle-table tr:last-child td { border-bottom: none; }
+  .battle-table tr.row-destroyed {
+    opacity: 0.65;
+    background: var(--row-destroyed-bg);
+  }
+  .battle-table tr:hover td { background: var(--row-hover); }
+  .battle-table tr.row-destroyed:hover td { background: var(--row-destroyed-hover); }
+
+  /* Inline counter (used in table) */
+  .counter-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .counter-inline button {
+    width: 26px;
+    height: 26px;
+    font-size: 15px;
+    font-weight: bold;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+  }
+  .counter-inline button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .counter-inline .count-value {
+    min-width: 24px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Status cell buttons */
+  .status-cell { white-space: nowrap; }
+  .status-cell .toggle-btn { margin: 1px; }
+
+  /* =========================================================
+     BATTLE CARDS (mobile < 769px)
+     ========================================================= */
+  .battle-cards-wrap { display: none; }
+  .unit-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .unit-card.destroyed {
+    border-color: var(--red-dim);
+    opacity: 0.7;
+  }
+  .unit-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .unit-card-header h3 {
+    font-size: 15px;
+    font-weight: 600;
+    flex: 1;
+  }
+  .unit-card-header .unit-badges {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-left: 12px;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-kills { background: var(--accent-dim); color: #fff; }
+  .badge-destroyed { background: var(--red); color: #fff; }
+  .badge-ooa-pass { background: var(--green-dim); color: #fff; }
+  .badge-ooa-fail { background: var(--red-dim); color: #fff; }
+  .unit-card-body { padding: 12px 14px; }
+  .unit-card.collapsed .unit-card-body { display: none; }
+  .expand-icon {
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-left: 8px;
+    transition: transform 0.2s;
+  }
+  .unit-card.collapsed .expand-icon { transform: rotate(-90deg); }
+
+  /* Tracking rows (cards) */
+  .track-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--track-border);
+  }
+  .track-row:last-child { border-bottom: none; }
+  .track-label { font-size: 13px; flex: 1; }
+  .track-label.agenda-label { color: var(--blue); }
+  .counter {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .counter button {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .counter button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .counter .count-value {
+    min-width: 28px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Destroyed / OOA (cards) */
+  .status-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 8px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+  .toggle-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .toggle-btn.active-destroyed {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+  .toggle-btn.active-pass {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+  .toggle-btn.active-fail {
+    background: var(--red-dim);
+    border-color: var(--red-dim);
+    color: #fff;
+  }
+  .ooa-buttons { display: none; gap: 6px; }
+  .ooa-buttons.visible { display: flex; }
+
+  /* =========================================================
+     RESPONSIVE: show table on desktop, cards on mobile
+     ========================================================= */
+  @media (min-width: 769px) {
+    .battle-table-wrap { display: block; }
+    .battle-cards-wrap { display: none !important; }
+  }
+  @media (max-width: 768px) {
+    .battle-table-wrap { display: none !important; }
+    .battle-cards-wrap { display: block; }
+    .screen { max-width: 100%; }
+  }
+  @media (max-width: 600px) {
+    .header h1 { font-size: 13px; letter-spacing: 1px; }
+    .unit-card-header h3 { font-size: 13px; }
+    .counter button { width: 36px; height: 36px; font-size: 18px; }
+    .counter .count-value { font-size: 18px; min-width: 32px; }
+    .status-row { flex-wrap: wrap; }
+    .agenda-banner-item { min-width: 100%; }
+  }
+
+  /* Summary Screen */
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .summary-table th {
+    text-align: left;
+    padding: 8px 10px;
+    background: var(--surface2);
+    border-bottom: 2px solid var(--accent-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+  }
+  .summary-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .summary-table tr:hover td { background: var(--surface2); }
+  .summary-agendas { margin-top: 16px; }
+  .summary-agenda-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  .summary-agenda-item h4 { color: var(--blue); font-size: 14px; margin-bottom: 4px; }
+  .summary-agenda-item .agenda-unit-scores { font-size: 13px; color: var(--text-dim); }
+  .summary-stat {
+    display: inline-block;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 4px;
+    text-align: center;
+    min-width: 100px;
+  }
+  .summary-stat .stat-value { font-size: 24px; font-weight: 700; color: var(--accent); }
+  .summary-stat .stat-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+  }
+  .summary-stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 600px) {
+    .summary-stat { min-width: 80px; padding: 10px 12px; }
+    .summary-stat .stat-value { font-size: 20px; }
+  }
+
+  /* Confirm dialog */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--modal-backdrop);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    max-width: 400px;
+    width: 90%;
+  }
+  .modal h3 { margin-bottom: 12px; color: var(--accent); }
+  .modal p { margin-bottom: 16px; font-size: 14px; color: var(--text-dim); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  .or-divider {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 12px;
+    margin: 12px 0;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+  .battle-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+
+  /* Battle HUD bar (round + VP + opponent) */
+  .battle-hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: stretch;
+  }
+  .hud-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hud-panel-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  /* Round tracker */
+  .round-panel { flex: 0 0 auto; }
+  .round-pips {
+    display: flex;
+    gap: 4px;
+  }
+  .round-pip {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: none;
+    color: var(--text-dim);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: all 0.15s;
+  }
+  .round-pip:hover { border-color: var(--accent); }
+  .round-pip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--btn-primary-text);
+  }
+  .round-pip.past {
+    background: var(--accent-dim);
+    border-color: var(--accent-dim);
+    color: var(--btn-primary-text);
+    opacity: 0.6;
+  }
+
+  /* VP tracker */
+  .vp-panel { flex: 1; min-width: 200px; }
+  .vp-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+  }
+  .vp-row + .vp-row { margin-top: 4px; }
+  .vp-label {
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 32px;
+    color: var(--text-dim);
+  }
+  .vp-label.vp-you { color: var(--accent); }
+
+  /* Opponent info (setup) */
+  .opponent-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 0;
+  }
+  .opponent-row input { flex: 1; }
+
+  /* Opponent display (battle HUD) */
+  .opponent-panel { flex: 0 1 auto; }
+  .opponent-display {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .opponent-display .opp-name {
+    font-weight: 600;
+    color: var(--text);
+  }
+  .opponent-display .opp-faction {
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+
+  /* Unit notes (hidden by default) */
+  .unit-notes-toggle {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 11px;
+    padding: 4px 0;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .unit-notes-toggle:hover { color: var(--accent); }
+  .unit-notes-area {
+    display: none;
+    margin-top: 4px;
+  }
+  .unit-notes-area.visible { display: block; }
+  .unit-notes-area textarea {
+    font-size: 12px;
+    min-height: 40px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    padding: 6px 8px;
+    width: 100%;
+    resize: vertical;
+    font-family: inherit;
+  }
+  .unit-notes-area textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  /* Table notes row */
+  .notes-row td {
+    background: var(--bg) !important;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-notes-input {
+    font-size: 12px;
+    min-height: 36px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    padding: 6px 8px;
+    width: 100%;
+    resize: vertical;
+    font-family: inherit;
+  }
+  .table-notes-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  /* Theme toggle */
+  .theme-toggle {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    padding: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .theme-toggle:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <h1>Crusade Tracker</h1>
+    <div class="force-name" id="force-name-display"></div>
+  </div>
+  <div class="header-actions" id="header-actions">
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" id="theme-btn"></button>
+  </div>
+</div>
+
+<!-- SETUP SCREEN -->
+<div class="screen active" id="screen-setup">
+  <div class="setup-section">
+    <h2>Army List</h2>
+    <div class="import-area" id="import-area">
+      <p class="import-label">Import from Newrecruit</p>
+      <p>Drop a .json export here, or click to browse</p>
+    </div>
+    <input type="file" id="file-input" accept=".json">
+    <div class="or-divider">or add units manually</div>
+    <div class="form-row">
+      <input type="text" id="manual-unit-name" placeholder="Unit name (e.g. Leman Russ Commander)">
+      <button class="btn-primary btn-small" onclick="addManualUnit()">Add</button>
+    </div>
+    <ul class="unit-list-setup" id="unit-list-setup"></ul>
+  </div>
+  <div class="setup-section">
+    <h2>Agendas</h2>
+    <div style="margin-bottom: 8px;">
+      <div class="form-row">
+        <input type="text" id="agenda-title" placeholder="Agenda title">
+        <button class="btn-primary btn-small" onclick="addAgenda()">Add</button>
+      </div>
+      <textarea id="agenda-desc" placeholder="Conditions / notes (optional)" rows="2"></textarea>
+    </div>
+    <ul class="agenda-list-setup" id="agenda-list-setup"></ul>
+  </div>
+  <!-- Opponent -->
+  <div class="setup-section">
+    <h2>Opponent</h2>
+    <div class="opponent-row">
+      <input type="text" id="opponent-name" placeholder="Opponent name" oninput="saveOpponent()">
+      <input type="text" id="opponent-faction" placeholder="Faction / army" oninput="saveOpponent()">
+    </div>
+  </div>
+  <div style="text-align: center; margin-top: 8px;">
+    <button class="btn-primary" style="padding: 12px 32px; font-size: 15px;" onclick="startBattle()" id="btn-start">Start Battle</button>
+    <p style="color: var(--text-dim); font-size: 12px; margin-top: 8px;" id="start-hint">Add at least one unit to begin</p>
+  </div>
+</div>
+
+<!-- BATTLE SCREEN -->
+<div class="screen" id="screen-battle">
+  <!-- Battle HUD: round + VP + opponent -->
+  <div class="battle-hud" id="battle-hud"></div>
+
+  <!-- Agenda reference banner -->
+  <div id="agenda-banner"></div>
+
+  <!-- Desktop/tablet: table view -->
+  <div class="battle-table-wrap" id="battle-table-wrap"></div>
+
+  <!-- Mobile: card view -->
+  <div class="battle-cards-wrap" id="battle-cards-wrap">
+    <div class="battle-toolbar">
+      <button class="btn-secondary btn-small" onclick="toggleCollapseAll()">Collapse / Expand All</button>
+    </div>
+    <div id="unit-cards"></div>
+  </div>
+
+  <div style="text-align: center; margin: 24px 0;">
+    <button class="btn-danger" style="padding: 10px 28px; font-size: 14px;" onclick="confirmEndBattle()">End Battle</button>
+  </div>
+</div>
+
+<!-- SUMMARY SCREEN -->
+<div class="screen" id="screen-summary">
+  <div class="setup-section">
+    <h2>Battle Summary</h2>
+    <div class="summary-stats-row" id="summary-stats"></div>
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th>Unit</th>
+          <th>Kills</th>
+          <th>Agendas</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="summary-tbody"></tbody>
+    </table>
+  </div>
+  <div class="setup-section summary-agendas" id="summary-agendas"></div>
+  <div style="text-align: center; margin: 16px 0; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+    <button class="btn-primary" onclick="copyToClipboard()">Copy Summary to Clipboard</button>
+    <button class="btn-secondary" onclick="newBattle()">New Battle</button>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal">
+    <h3 id="modal-title">End Battle?</h3>
+    <p id="modal-msg">This will end the current battle and show the summary.</p>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn-danger" id="modal-confirm-btn" onclick="endBattle()">End Battle</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const STORAGE_KEY = 'crusade-tracker-state';
+
+let state = {
+  screen: 'setup',
+  forceName: '',
+  units: [],
+  agendas: [],
+  tracking: {},
+  opponent: { name: '', faction: '' },
+  round: 1,
+  vp: { you: 0, opponent: 0 },
+};
+
+function genId() { return Math.random().toString(36).substr(2, 9); }
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function load() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) { state = JSON.parse(s); return true; }
+  } catch(e) {}
+  return false;
+}
+
+// ============================================================
+// IMPORT
+// ============================================================
+const importArea = document.getElementById('import-area');
+const fileInput = document.getElementById('file-input');
+
+importArea.addEventListener('click', () => fileInput.click());
+importArea.addEventListener('dragover', e => { e.preventDefault(); importArea.classList.add('dragover'); });
+importArea.addEventListener('dragleave', () => importArea.classList.remove('dragover'));
+importArea.addEventListener('drop', e => {
+  e.preventDefault();
+  importArea.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFile(fileInput.files[0]); });
+
+function handleFile(file) {
+  if (!file.name.endsWith('.json')) {
+    alert('Please select a .json file exported from Newrecruit.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      parseRoster(JSON.parse(e.target.result));
+    } catch(err) {
+      alert('Could not parse file: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function parseRoster(data) {
+  const crusadeForce = data.roster?.forces?.[0];
+  if (!crusadeForce) { alert('No force found in roster file.'); return; }
+
+  state.forceName = crusadeForce.customName || crusadeForce.catalogueName || 'Unknown Force';
+  document.getElementById('force-name-display').textContent = state.forceName;
+
+  // Newrecruit nests the battle army inside forces[0].forces[0]
+  const armyForce = crusadeForce.forces?.[0] || crusadeForce;
+  const unitTypes = new Set(['unit', 'model']);
+  const selections = armyForce.selections || [];
+  const imported = [];
+  for (const sel of selections) {
+    if (unitTypes.has(sel.type)) {
+      const name = sel.name.replace(/\s*\(.*?\)\s*$/, '').trim();
+      imported.push({ id: genId(), name });
+    }
+  }
+
+  if (imported.length === 0) { alert('No units found in roster file.'); return; }
+
+  state.units = [...state.units, ...imported];
+  renderSetupUnits();
+  importArea.innerHTML = '<p class="import-label">Imported ' + imported.length + ' units</p><p>From: ' + state.forceName + '</p>';
+  save();
+}
+
+// ============================================================
+// MANUAL UNIT ENTRY
+// ============================================================
+function addManualUnit() {
+  const input = document.getElementById('manual-unit-name');
+  const name = input.value.trim();
+  if (!name) return;
+  state.units.push({ id: genId(), name });
+  input.value = '';
+  renderSetupUnits();
+  save();
+}
+document.getElementById('manual-unit-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addManualUnit();
+});
+
+// ============================================================
+// AGENDAS
+// ============================================================
+function addAgenda() {
+  const titleInput = document.getElementById('agenda-title');
+  const descInput = document.getElementById('agenda-desc');
+  const title = titleInput.value.trim();
+  if (!title) return;
+  state.agendas.push({ id: genId(), title, desc: descInput.value.trim() });
+  titleInput.value = '';
+  descInput.value = '';
+  renderSetupAgendas();
+  save();
+}
+document.getElementById('agenda-title').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); addAgenda(); }
+});
+
+// ============================================================
+// SETUP RENDERING
+// ============================================================
+function renderSetupUnits() {
+  const ul = document.getElementById('unit-list-setup');
+  ul.innerHTML = state.units.map(u => `
+    <li>
+      <span>${esc(u.name)}</span>
+      <button class="btn-secondary btn-small" onclick="removeUnit('${u.id}')">Remove</button>
+    </li>
+  `).join('');
+  updateStartBtn();
+}
+
+function renderSetupAgendas() {
+  const ul = document.getElementById('agenda-list-setup');
+  ul.innerHTML = state.agendas.map(a => `
+    <li>
+      <div class="agenda-info">
+        <div class="agenda-title">${esc(a.title)}</div>
+        ${a.desc ? '<div class="agenda-desc">' + esc(a.desc) + '</div>' : ''}
+      </div>
+      <button class="btn-secondary btn-small" onclick="removeAgenda('${a.id}')">Remove</button>
+    </li>
+  `).join('');
+  updateStartBtn();
+}
+
+function removeUnit(id) {
+  state.units = state.units.filter(u => u.id !== id);
+  renderSetupUnits();
+  save();
+}
+
+function removeAgenda(id) {
+  state.agendas = state.agendas.filter(a => a.id !== id);
+  renderSetupAgendas();
+  save();
+}
+
+function updateStartBtn() {
+  const hint = document.getElementById('start-hint');
+  const btn = document.getElementById('btn-start');
+  if (state.units.length > 0) {
+    hint.textContent = state.units.length + ' unit(s), ' + state.agendas.length + ' agenda(s)';
+    btn.disabled = false;
+    btn.style.opacity = '1';
+  } else {
+    hint.textContent = 'Add at least one unit to begin';
+    btn.disabled = true;
+    btn.style.opacity = '0.5';
+  }
+}
+
+// ============================================================
+// OPPONENT
+// ============================================================
+function saveOpponent() {
+  state.opponent = {
+    name: document.getElementById('opponent-name').value.trim(),
+    faction: document.getElementById('opponent-faction').value.trim(),
+  };
+  save();
+}
+
+// ============================================================
+// BATTLE
+// ============================================================
+function startBattle() {
+  if (state.units.length === 0) return;
+  state.tracking = {};
+  for (const u of state.units) {
+    const agendaCounts = {};
+    for (const a of state.agendas) agendaCounts[a.id] = 0;
+    state.tracking[u.id] = { kills: 0, agendas: agendaCounts, destroyed: false, ooa: null, notes: '' };
+  }
+  state.round = 1;
+  state.vp = { you: 0, opponent: 0 };
+  state.screen = 'battle';
+  save();
+  showScreen('battle');
+  renderBattle();
+}
+
+// ============================================================
+// AGENDA BANNER
+// ============================================================
+function renderAgendaBanner() {
+  const container = document.getElementById('agenda-banner');
+  if (state.agendas.length === 0) { container.innerHTML = ''; return; }
+
+  container.innerHTML = `
+    <div class="agenda-banner" id="agenda-banner-panel">
+      <div class="agenda-banner-header" onclick="document.getElementById('agenda-banner-panel').classList.toggle('collapsed')">
+        <h3>Agendas (${state.agendas.length})</h3>
+        <span class="banner-toggle">&#9660;</span>
+      </div>
+      <div class="agenda-banner-body">
+        ${state.agendas.map(a => `
+          <div class="agenda-banner-item">
+            <div class="ab-title">${esc(a.title)}</div>
+            ${a.desc ? '<div class="ab-desc">' + esc(a.desc) + '</div>' : '<div class="ab-desc" style="color:var(--text-dim);font-style:italic;">No description</div>'}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// BATTLE HUD (round, VP, opponent)
+// ============================================================
+function renderBattleHud() {
+  const hud = document.getElementById('battle-hud');
+  const roundPips = [1,2,3,4,5].map(r => {
+    let cls = 'round-pip';
+    if (r === state.round) cls += ' active';
+    else if (r < state.round) cls += ' past';
+    return `<button class="${cls}" onclick="setRound(${r})">${r}</button>`;
+  }).join('');
+
+  const oppHtml = (state.opponent.name || state.opponent.faction) ? `
+    <div class="hud-panel opponent-panel">
+      <div class="hud-panel-label">vs</div>
+      <div class="opponent-display">
+        ${state.opponent.name ? '<span class="opp-name">' + esc(state.opponent.name) + '</span>' : ''}
+        ${state.opponent.faction ? '<br><span class="opp-faction">' + esc(state.opponent.faction) + '</span>' : ''}
+      </div>
+    </div>
+  ` : '';
+
+  hud.innerHTML = `
+    <div class="hud-panel round-panel">
+      <div class="hud-panel-label">Round</div>
+      <div class="round-pips">${roundPips}</div>
+    </div>
+    <div class="hud-panel vp-panel">
+      <div style="flex:1;">
+        <div class="vp-row">
+          <span class="vp-label vp-you">You</span>
+          ${counterHTML(state.vp.you, "adjustVP('you',", 'vp-you')}
+        </div>
+        <div class="vp-row">
+          <span class="vp-label">${state.opponent.name ? esc(state.opponent.name) : 'Opp'}</span>
+          ${counterHTML(state.vp.opponent, "adjustVP('opponent',", 'vp-opp')}
+        </div>
+      </div>
+      <div class="hud-panel-label" style="writing-mode:vertical-lr;text-orientation:mixed;">VP</div>
+    </div>
+    ${oppHtml}
+  `;
+}
+
+function setRound(r) {
+  state.round = r;
+  renderBattleHud();
+  save();
+}
+
+function adjustVP(who, delta) {
+  state.vp[who] = Math.max(0, state.vp[who] + delta);
+  renderBattleHud();
+  save();
+}
+
+// ============================================================
+// RENDER BATTLE — both table + cards
+// ============================================================
+function renderBattle() {
+  renderBattleHud();
+  renderAgendaBanner();
+  renderBattleTable();
+  renderBattleCards();
+}
+
+// ---------- TABLE VIEW (desktop/tablet) ----------
+function renderBattleTable() {
+  const agendaCols = state.agendas.map(a =>
+    `<th class="col-agenda">${esc(a.title)}</th>`
+  ).join('');
+
+  const rows = state.units.map(u => {
+    const t = state.tracking[u.id];
+    const rowClass = t.destroyed ? 'row-destroyed' : '';
+
+    // Kills counter
+    const killsCell = counterHTML(t.kills, `adjustKills('${u.id}',`, `kills-t-${u.id}`);
+
+    // Agenda counters
+    const agendaCells = state.agendas.map(a => {
+      const val = t.agendas[a.id] || 0;
+      return '<td>' + counterHTML(val, `adjustAgenda('${u.id}','${a.id}',`, `agenda-t-${u.id}-${a.id}`) + '</td>';
+    }).join('');
+
+    // Destroyed + OOA
+    const destroyedBtn = `<button class="toggle-btn btn-small ${t.destroyed ? 'active-destroyed' : ''}"
+      onclick="toggleDestroyed('${u.id}')">${t.destroyed ? '☠ Dead' : 'Alive'}</button>`;
+    const ooaBtns = t.destroyed ? `
+      <button class="toggle-btn btn-small ${t.ooa === 'pass' ? 'active-pass' : ''}"
+        onclick="setOoa('${u.id}','pass')">Pass</button>
+      <button class="toggle-btn btn-small ${t.ooa === 'fail' ? 'active-fail' : ''}"
+        onclick="setOoa('${u.id}','fail')">Fail</button>
+    ` : '';
+
+    // Notes toggle
+    const colCount = 3 + state.agendas.length; // unit + kills + agendas + status
+    const notesToggle = `<button class="unit-notes-toggle" onclick="toggleTableNotes('${u.id}')" style="margin-left:6px;">${t.notes ? '✎' : '▸'}</button>`;
+    const notesRow = `<tr class="notes-row" id="notes-row-${u.id}" style="display:none;">
+      <td colspan="${colCount}" style="padding:4px 14px 10px;">
+        <textarea class="table-notes-input" placeholder="Battle notes..." oninput="saveNotes('${u.id}', this.value)">${esc(t.notes || '')}</textarea>
+      </td>
+    </tr>`;
+
+    return `<tr class="${rowClass}">
+      <td>${esc(u.name)}${notesToggle}</td>
+      <td>${killsCell}</td>
+      ${agendaCells}
+      <td class="status-cell">${destroyedBtn}${ooaBtns}</td>
+    </tr>${notesRow}`;
+  }).join('');
+
+  document.getElementById('battle-table-wrap').innerHTML = `
+    <table class="battle-table">
+      <thead>
+        <tr>
+          <th>Unit</th>
+          <th>Kills</th>
+          ${agendaCols}
+          <th>Status / OOA</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function counterHTML(value, fnPrefix, id) {
+  return `<span class="counter-inline">
+    <button onclick="${fnPrefix}-1)">−</button>
+    <span class="count-value" id="${id}">${value}</span>
+    <button onclick="${fnPrefix}1)">+</button>
+  </span>`;
+}
+
+// ---------- CARD VIEW (mobile) ----------
+function renderBattleCards() {
+  const container = document.getElementById('unit-cards');
+  container.innerHTML = state.units.map(u => {
+    const t = state.tracking[u.id];
+    return `
+    <div class="unit-card ${t.destroyed ? 'destroyed' : ''}" id="card-${u.id}">
+      <div class="unit-card-header" onclick="toggleCard('${u.id}')">
+        <h3>${esc(u.name)}</h3>
+        <div class="unit-badges">
+          ${t.kills > 0 ? '<span class="badge badge-kills">' + t.kills + ' kill' + (t.kills !== 1 ? 's' : '') + '</span>' : ''}
+          ${t.destroyed ? '<span class="badge badge-destroyed">Destroyed</span>' : ''}
+          ${t.ooa === 'pass' ? '<span class="badge badge-ooa-pass">OOA Pass</span>' : ''}
+          ${t.ooa === 'fail' ? '<span class="badge badge-ooa-fail">OOA Fail</span>' : ''}
+          <span class="expand-icon">&#9660;</span>
+        </div>
+      </div>
+      <div class="unit-card-body">
+        <div class="track-row">
+          <span class="track-label">Enemy Units Destroyed</span>
+          <div class="counter">
+            <button onclick="adjustKills('${u.id}', -1)">−</button>
+            <span class="count-value" id="kills-c-${u.id}">${t.kills}</span>
+            <button onclick="adjustKills('${u.id}', 1)">+</button>
+          </div>
+        </div>
+        ${state.agendas.map(a => `
+        <div class="track-row">
+          <span class="track-label agenda-label">${esc(a.title)}</span>
+          <div class="counter">
+            <button onclick="adjustAgenda('${u.id}','${a.id}',-1)">−</button>
+            <span class="count-value" id="agenda-c-${u.id}-${a.id}">${t.agendas[a.id] || 0}</span>
+            <button onclick="adjustAgenda('${u.id}','${a.id}',1)">+</button>
+          </div>
+        </div>
+        `).join('')}
+        <div class="status-row">
+          <button class="toggle-btn ${t.destroyed ? 'active-destroyed' : ''}"
+            onclick="toggleDestroyed('${u.id}')">
+            ${t.destroyed ? '☠ Destroyed' : 'Mark Destroyed'}
+          </button>
+          <div class="ooa-buttons ${t.destroyed ? 'visible' : ''}">
+            <button class="toggle-btn ${t.ooa === 'pass' ? 'active-pass' : ''}"
+              onclick="setOoa('${u.id}','pass')">OOA Pass</button>
+            <button class="toggle-btn ${t.ooa === 'fail' ? 'active-fail' : ''}"
+              onclick="setOoa('${u.id}','fail')">OOA Fail</button>
+          </div>
+        </div>
+        <button class="unit-notes-toggle" onclick="toggleNotes('${u.id}')">
+          ${t.notes ? '▾ Notes ✎' : '▸ Notes'}
+        </button>
+        <div class="unit-notes-area" id="notes-area-${u.id}">
+          <textarea placeholder="Battle notes..." oninput="saveNotes('${u.id}', this.value)">${esc(t.notes || '')}</textarea>
+        </div>
+      </div>
+    </div>
+    `;
+  }).join('');
+}
+
+function toggleCard(unitId) {
+  document.getElementById('card-' + unitId).classList.toggle('collapsed');
+}
+
+let allCollapsed = false;
+function toggleCollapseAll() {
+  allCollapsed = !allCollapsed;
+  document.querySelectorAll('.unit-card').forEach(c => c.classList.toggle('collapsed', allCollapsed));
+}
+
+function adjustKills(unitId, delta) {
+  const t = state.tracking[unitId];
+  t.kills = Math.max(0, t.kills + delta);
+  renderBattle();
+  save();
+}
+
+function adjustAgenda(unitId, agendaId, delta) {
+  const t = state.tracking[unitId];
+  t.agendas[agendaId] = Math.max(0, (t.agendas[agendaId] || 0) + delta);
+  renderBattle();
+  save();
+}
+
+function toggleDestroyed(unitId) {
+  const t = state.tracking[unitId];
+  t.destroyed = !t.destroyed;
+  if (!t.destroyed) t.ooa = null;
+  renderBattle();
+  save();
+}
+
+function setOoa(unitId, result) {
+  const t = state.tracking[unitId];
+  t.ooa = t.ooa === result ? null : result;
+  renderBattle();
+  save();
+}
+
+function toggleNotes(unitId) {
+  const area = document.getElementById('notes-area-' + unitId);
+  area.classList.toggle('visible');
+  if (area.classList.contains('visible')) {
+    area.querySelector('textarea').focus();
+  }
+}
+
+function saveNotes(unitId, value) {
+  state.tracking[unitId].notes = value;
+  save();
+}
+
+function toggleTableNotes(unitId) {
+  const row = document.getElementById('notes-row-' + unitId);
+  const visible = row.style.display !== 'none';
+  row.style.display = visible ? 'none' : 'table-row';
+  if (!visible) {
+    row.querySelector('textarea').focus();
+  }
+}
+
+// ============================================================
+// END BATTLE / SUMMARY
+// ============================================================
+function confirmEndBattle() {
+  document.getElementById('modal-confirm').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('modal-confirm').classList.remove('active');
+}
+
+function endBattle() {
+  closeModal();
+  state.screen = 'summary';
+  save();
+  showScreen('summary');
+  renderSummary();
+}
+
+function renderSummary() {
+  document.getElementById('force-name-display').textContent = state.forceName;
+
+  let totalKills = 0, totalDestroyed = 0, totalOoaPass = 0, totalOoaFail = 0;
+  for (const u of state.units) {
+    const t = state.tracking[u.id];
+    totalKills += t.kills;
+    if (t.destroyed) {
+      totalDestroyed++;
+      if (t.ooa === 'pass') totalOoaPass++;
+      if (t.ooa === 'fail') totalOoaFail++;
+    }
+  }
+
+  const oppLabel = state.opponent.name || 'Opponent';
+  const vpResult = state.vp.you > state.vp.opponent ? 'Victory' : state.vp.you < state.vp.opponent ? 'Defeat' : 'Draw';
+
+  document.getElementById('summary-stats').innerHTML = `
+    ${(state.opponent.name || state.opponent.faction) ? '<div class="summary-stat"><div class="stat-value" style="font-size:16px;">vs ' + esc(state.opponent.name || '?') + '</div><div class="stat-label">' + esc(state.opponent.faction || '') + '</div></div>' : ''}
+    <div class="summary-stat"><div class="stat-value">${state.vp.you} – ${state.vp.opponent}</div><div class="stat-label">VP (${vpResult})</div></div>
+    <div class="summary-stat"><div class="stat-value">${state.round}</div><div class="stat-label">Rounds Played</div></div>
+    <div class="summary-stat"><div class="stat-value">${totalKills}</div><div class="stat-label">Total Kills</div></div>
+    <div class="summary-stat"><div class="stat-value">${state.units.length - totalDestroyed} / ${state.units.length}</div><div class="stat-label">Survived</div></div>
+    <div class="summary-stat"><div class="stat-value">${totalDestroyed}</div><div class="stat-label">Destroyed</div></div>
+    ${totalOoaPass > 0 ? '<div class="summary-stat"><div class="stat-value">' + totalOoaPass + '</div><div class="stat-label">OOA Pass</div></div>' : ''}
+    ${totalOoaFail > 0 ? '<div class="summary-stat"><div class="stat-value">' + totalOoaFail + '</div><div class="stat-label">OOA Fail</div></div>' : ''}
+  `;
+
+  document.getElementById('summary-tbody').innerHTML = state.units.map(u => {
+    const t = state.tracking[u.id];
+    const agendaStrs = state.agendas
+      .filter(a => (t.agendas[a.id] || 0) > 0)
+      .map(a => esc(a.title) + ' &times;' + t.agendas[a.id]);
+    let status = 'Survived';
+    if (t.destroyed) {
+      status = 'Destroyed';
+      if (t.ooa === 'pass') status += ' (OOA Pass)';
+      else if (t.ooa === 'fail') status += ' (OOA Fail)';
+      else status += ' (OOA: ?)';
+    }
+    return `<tr>
+      <td><strong>${esc(u.name)}</strong>${t.notes ? '<br><span style="font-size:11px;color:var(--text-dim);font-weight:normal;font-style:italic;">' + esc(t.notes) + '</span>' : ''}</td>
+      <td>${t.kills}</td>
+      <td>${agendaStrs.length > 0 ? agendaStrs.join(', ') : '—'}</td>
+      <td>${status}</td>
+    </tr>`;
+  }).join('');
+
+  const agendaDiv = document.getElementById('summary-agendas');
+  if (state.agendas.length > 0) {
+    agendaDiv.innerHTML = '<h2 style="font-size:14px;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);">Agenda Details</h2>' +
+      state.agendas.map(a => {
+        const scores = state.units
+          .filter(u => (state.tracking[u.id].agendas[a.id] || 0) > 0)
+          .map(u => esc(u.name) + ': &times;' + state.tracking[u.id].agendas[a.id]);
+        const totalForAgenda = state.units.reduce((sum, u) => sum + (state.tracking[u.id].agendas[a.id] || 0), 0);
+        return `<div class="summary-agenda-item">
+          <h4>${esc(a.title)} — Total: ${totalForAgenda}</h4>
+          ${a.desc ? '<p style="font-size:12px;color:var(--text-dim);margin-bottom:4px;">' + esc(a.desc) + '</p>' : ''}
+          <div class="agenda-unit-scores">${scores.length > 0 ? scores.join(' &middot; ') : 'No units scored this agenda'}</div>
+        </div>`;
+      }).join('');
+  } else {
+    agendaDiv.innerHTML = '';
+  }
+}
+
+function copyToClipboard() {
+  const vpResult = state.vp.you > state.vp.opponent ? 'Victory' : state.vp.you < state.vp.opponent ? 'Defeat' : 'Draw';
+  let text = '# Crusade Battle Summary\n';
+  if (state.forceName) text += '**' + state.forceName + '**';
+  if (state.opponent.name || state.opponent.faction) {
+    text += ' vs **' + (state.opponent.name || '?') + '**';
+    if (state.opponent.faction) text += ' (' + state.opponent.faction + ')';
+  }
+  text += '\n';
+  text += '**Result: ' + vpResult + '** — ' + state.vp.you + ' to ' + state.vp.opponent + ' VP | ' + state.round + ' Rounds\n\n';
+
+  // Unit table
+  text += '| Unit | Kills | Agendas | Status |\n';
+  text += '|------|-------|---------|--------|\n';
+  for (const u of state.units) {
+    const t = state.tracking[u.id];
+    const agendaStrs = state.agendas
+      .filter(a => (t.agendas[a.id] || 0) > 0)
+      .map(a => a.title + ' x' + t.agendas[a.id]);
+    let status = 'Survived';
+    if (t.destroyed) {
+      status = 'Destroyed';
+      if (t.ooa === 'pass') status += ' (OOA Pass)';
+      else if (t.ooa === 'fail') status += ' (OOA Fail)';
+    }
+    text += '| ' + u.name + ' | ' + t.kills + ' | ' + (agendaStrs.length > 0 ? agendaStrs.join(', ') : '\u2014') + ' | ' + status + ' |\n';
+  }
+
+  // Notes
+  const unitsWithNotes = state.units.filter(u => state.tracking[u.id].notes);
+  if (unitsWithNotes.length > 0) {
+    text += '\n**Notes:**\n';
+    for (const u of unitsWithNotes) {
+      text += '- **' + u.name + ':** ' + state.tracking[u.id].notes + '\n';
+    }
+  }
+
+  // Agendas
+  if (state.agendas.length > 0) {
+    text += '\n**Agendas:**\n';
+    for (const a of state.agendas) {
+      const scores = state.units
+        .filter(u => (state.tracking[u.id].agendas[a.id] || 0) > 0)
+        .map(u => u.name + ' x' + state.tracking[u.id].agendas[a.id]);
+      const total = state.units.reduce((s, u) => s + (state.tracking[u.id].agendas[a.id] || 0), 0);
+      text += '- ' + a.title + ': ' + total + ' total' + (scores.length > 0 ? ' (' + scores.join(', ') + ')' : '') + '\n';
+    }
+  }
+
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy Summary to Clipboard', 1500);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  });
+}
+
+function newBattle() {
+  if (!confirm('Start a new battle? Current data will be cleared.')) return;
+  state = { screen: 'setup', forceName: '', units: [], agendas: [], tracking: {}, opponent: { name: '', faction: '' }, round: 1, vp: { you: 0, opponent: 0 } };
+  save();
+  location.reload();
+}
+
+// ============================================================
+// SCREEN MANAGEMENT
+// ============================================================
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+}
+
+// ============================================================
+// THEME
+// ============================================================
+const THEME_KEY = 'crusade-tracker-theme';
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('theme-btn').textContent = theme === 'dark' ? '\u2600' : '\u263E';
+  try { localStorage.setItem(THEME_KEY, theme); } catch(e) {}
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+// Apply saved theme immediately
+(function() {
+  const saved = localStorage.getItem(THEME_KEY) || 'dark';
+  applyTheme(saved);
+})();
+
+// ============================================================
+// UTIL
+// ============================================================
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+(function init() {
+  if (load()) {
+    // Migrate from v1 state if needed
+    if (!state.opponent) state.opponent = { name: '', faction: '' };
+    if (!state.round) state.round = 1;
+    if (!state.vp) state.vp = { you: 0, opponent: 0 };
+    // Ensure notes field exists on tracking
+    for (const uid in state.tracking) {
+      if (state.tracking[uid].notes === undefined) state.tracking[uid].notes = '';
+    }
+
+    if (state.screen === 'battle') {
+      document.getElementById('force-name-display').textContent = state.forceName || '';
+      showScreen('battle');
+      renderBattle();
+    } else if (state.screen === 'summary') {
+      showScreen('summary');
+      renderSummary();
+    } else {
+      document.getElementById('force-name-display').textContent = state.forceName || '';
+      document.getElementById('opponent-name').value = state.opponent.name || '';
+      document.getElementById('opponent-faction').value = state.opponent.faction || '';
+      renderSetupUnits();
+      renderSetupAgendas();
+    }
+  } else {
+    updateStartBtn();
+  }
+})();
+</script>
+</body>
+</html>
